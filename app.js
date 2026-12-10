@@ -1,26 +1,5 @@
 import { SearchEngine } from "./engine.js";
 
-let semanticVectors = {};
-fetch("./semantic_vectors.json")
-  .then((r) => (r.ok ? r.json() : {}))
-  .then((d) => { semanticVectors = d || {}; })
-  .catch(() => { semanticVectors = {}; });
-
-function textToVec256(str) {
-  const vec = new Array(256).fill(0);
-  const tokens = (str || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
-  for (const tok of tokens) {
-    let h = 2166136261;
-    for (let i = 0; i < tok.length; i++) {
-      h ^= tok.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    vec[(h >>> 0) % 256] += 1;
-  }
-  const norm = Math.hypot(...vec);
-  return norm > 0 ? vec.map((v) => v / norm) : null;
-}
-
 const $ = (id) => document.getElementById(id);
 const eng = new SearchEngine("data/");
 const seen = new Set();
@@ -32,12 +11,27 @@ const fmt = (s) => {
 };
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+function info(box, text) {
+  const d = document.createElement("div");
+  d.className = "info";
+  d.textContent = text;
+  box.appendChild(d);
+}
+
+// Tant que l'analyse par Gemini n'est pas terminée, un « non trouvé » ne prouve pas que le sujet est absent.
+const improving = () => eng.level1Share !== undefined && eng.level1Share < 0.999;
+const IMPROVING_NOTE = "The search is still being improved: not finding a topic does not mean it is absent from the videos. Try other words.";
+
+function clearResults() {
+  current = null;
+  $("results").innerHTML = "";
+  $("status").textContent = "";
+}
+
 async function run(q, push = true) {
   q = q.trim();
   if (!q) {
-    current = null;
-    $("results").innerHTML = "";
-    $("status").textContent = "";
+    clearResults();
     if (push) history.replaceState(null, "", window.location.pathname);
     return;
   }
@@ -46,7 +40,7 @@ async function run(q, push = true) {
   $("results").innerHTML = "";
   let r;
   try {
-    r = await eng.search(q, { semanticVectors, queryVec: textToVec256(q), alpha: 0.6 });
+    r = await eng.search(q);
   } catch (e) {
     $("status").textContent = "The search index could not be loaded. Please try again in a moment.";
     console.error(e);
@@ -61,14 +55,17 @@ function render() {
   box.innerHTML = "";
   if (r.status === "empty") { $("status").textContent = "Please type at least one Arabic word."; return; }
   if (r.status === "too_common") { $("status").textContent = "These words are too common to search on. Add more specific words."; return; }
-  if (r.status === "none" || !r.results.length) { $("status").textContent = "No matching passage found. Try different words."; return; }
+  if (r.status === "none" || !r.results.length) {
+    $("status").textContent = "No matching passage found. Try different words.";
+    if (improving()) info(box, IMPROVING_NOTE);
+    return;
+  }
   const n = r.results.length;
   $("status").textContent = (n >= eng.params.max_videos ? n + "+" : n) + " video" + (n > 1 ? "s" : "") + " with a matching passage, best match first.";
   if (r.tooBroad) {
-    const d = document.createElement("div");
-    d.className = "info";
-    d.textContent = "Many videos match this search. Add more words to narrow it down.";
-    box.appendChild(d);
+    info(box, "Many videos match this search. Please make your question more specific by adding more words.");
+  } else if (r.weak) {
+    info(box, "No passage contains all your words. These are the closest matches: check them before relying on them.");
   }
   r.results.slice(0, shown).forEach((g) => box.appendChild(card(g)));
   if (shown < n) {
@@ -137,24 +134,19 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && P) close
 $("go").onclick = () => run($("q").value);
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") run($("q").value); });
 
+// effacer le champ remet la page à zéro (conservé du travail précédent)
+$("q").addEventListener("input", () => {
+  if (!$("q").value.trim()) {
+    clearResults();
+    history.replaceState(null, "", window.location.pathname);
+  }
+});
+
 eng.load().then((m) => {
   const v = m.parts.reduce((a, p) => a + p.videos, 0), p = m.parts.reduce((a, p) => a + p.passages, 0);
   $("foot").textContent = "Index built " + m.built + " · " + v.toLocaleString("en-US") + " videos · " + p.toLocaleString("en-US") +
-    " passages. Videos without a YouTube transcript (mostly from 2020 to 2022) cannot be found here.";
+    " passages. Videos without a YouTube transcript (mostly from 2020 to 2022) cannot be found here." +
+    (improving() ? " The index is being improved step by step." : "");
 }).catch(() => {});
 const q0 = new URLSearchParams(location.search).get("q");
 if (q0) { $("q").value = q0; run(q0, false); } else { $("q").focus(); }
-
-document.addEventListener("DOMContentLoaded", () => {
-  const inp = $("q") || document.querySelector("input[type='search'], input[type='text'], input");
-  if (inp) {
-    inp.addEventListener("input", () => {
-      if (!inp.value.trim()) {
-        current = null;
-        $("results").innerHTML = "";
-        $("status").textContent = "";
-        history.replaceState(null, "", window.location.pathname);
-      }
-    });
-  }
-});

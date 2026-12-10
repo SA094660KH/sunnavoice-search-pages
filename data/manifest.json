@@ -8,6 +8,8 @@
    "passages": 172479,
    "videos": 7148,
    "avgdl": 142.62,
+   "level1_passages": 0,
+   "level1_videos": 0,
    "shardList": null
   }
  ],
@@ -46,7 +48,7 @@
   "Nabil Al-Sharif",
   "Tarik Lahham"
  ],
- "built": "2026-12-09 06:01 UTC",
+ "built": "2026-12-10 07:14 UTC",
  "params": {
   "k1": 1.2,
   "b": 0.75,
@@ -59,6 +61,7 @@
   "broad_videos": 15,
   "broad_ratio": 0.85,
   "df_cutoff": 0.3,
-  "step_sec": 45
+  "step_sec": 45,
+  "completeness_weight": 0.2
  }
 }
