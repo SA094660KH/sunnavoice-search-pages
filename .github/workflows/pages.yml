@@ -26,9 +26,17 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          path: "."
+          name: github-pages
+          path: |
+            index.html
+            app.js
+            engine.js
+            style.css
+            semantic_vectors.json
+            data/**
+          overwrite: true
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
