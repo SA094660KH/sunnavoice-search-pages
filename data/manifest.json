@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "level": 0,
+ "shards": 4096,
+ "parts": [
+  {
+   "dir": "base",
+   "passages": 172479,
+   "videos": 7148,
+   "avgdl": 142.62,
+   "shardList": null
+  }
+ ],
+ "stop": [
+  "اذا",
+  "الي",
+  "ان",
+  "انه",
+  "او",
+  "تعال",
+  "ذلك",
+  "ذي",
+  "رسول",
+  "سلم",
+  "صلي",
+  "علي",
+  "عن",
+  "عنه",
+  "في",
+  "قال",
+  "كان",
+  "لا",
+  "لان",
+  "له",
+  "ليس",
+  "ما",
+  "من",
+  "هذا",
+  "هذه",
+  "هو",
+  "ولا",
+  "يعن",
+  "يقول"
+ ],
+ "channels": [
+  "Nabil Al-Sharif",
+  "Tarik Lahham"
+ ],
+ "built": "2026-12-09 06:01 UTC",
+ "params": {
+  "k1": 1.2,
+  "b": 0.75,
+  "coord_power": 1.5,
+  "recency_weight": 0.15,
+  "margin_sec": 2,
+  "top_videos": 10,
+  "max_videos": 30,
+  "max_others": 3,
+  "broad_videos": 15,
+  "broad_ratio": 0.85,
+  "df_cutoff": 0.3,
+  "step_sec": 45
+ }
+}

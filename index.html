@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search the transcripts</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔎</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <p class="app-title">Search the transcripts</p>
+  <p class="app-sub">Type a keyword or a question in Arabic. You will get the videos and the exact minute where the topic is discussed.</p>
+
+  <div class="search">
+    <input id="q" type="search" dir="auto" lang="ar" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="Keyword or question in Arabic" aria-label="Search">
+    <button id="go" type="button">Search</button>
+  </div>
+
+  <p class="note">Transcripts are generated automatically by YouTube and may contain errors. Always listen to the video,
+    and confirm any religious ruling with the sheikh, quoting the video and the time.</p>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div id="results"></div>
+  <p class="foot" id="foot"></p>
+</div>
+
+<div id="player" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Video player">
+    <div class="p-head">
+      <span id="p-title" class="p-title" dir="auto"></span>
+      <button id="p-close" type="button" class="ghost">Close</button>
+    </div>
+    <div class="frame"><iframe id="p-frame" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="p-ctl">
+      <button id="p-before" type="button">&#9664; Earlier</button>
+      <button id="p-reset" type="button" class="primary">Back to passage start</button>
+      <button id="p-after" type="button">Later &#9654;</button>
+    </div>
+    <div class="p-info"><span id="p-range"></span><a id="p-yt" target="_blank" rel="noopener">Open on YouTube</a></div>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
