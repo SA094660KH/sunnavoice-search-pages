@@ -23,20 +23,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare clean site folder
+        run: |
+          rm -rf public_build
+          mkdir -p public_build
+          cp -L index.html app.js engine.js style.css semantic_vectors.json public_build/ 2>/dev/null || true
+          if [ -d "data" ]; then
+            cp -rL data public_build/data
+          fi
+          find public_build -type l -delete
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: github-pages
-          path: |
-            index.html
-            app.js
-            engine.js
-            style.css
-            semantic_vectors.json
-            data/**
-          overwrite: true
+          path: "public_build"
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
