@@ -7,7 +7,7 @@ const seen = new Set();
 // ---- journal anonyme des recherches sans bon résultat : texte seul, aucun identifiant ; adresse vide = désactivé
 const LOG_URL = "https://script.google.com/macros/s/AKfycby4CFDq73f7EFTX8Td5xnzI9h-QwLMlA4kL41TQ0vwfplL8VAZe_19fwPu2rQZlWQaylg/exec";
 const logged = new Set();
-function logUncertain(r.query, reason) {
+function logUncertain(q, reason) {
   if (!LOG_URL || !q) return;
   const t = q.trim().replace(/\s+/g, " ").slice(0, 120);
   if (t.length < 2 || !/[\u0600-\u06FF]/.test(t) || logged.has(t)) return;
