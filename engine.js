@@ -206,9 +206,19 @@ export class SearchEngine {
     // confiance : jamais de premier résultat présenté avec certitude s'il ne contient pas tous les mots,
     // ou si trop de vidéos sont à égalité
     const weak = tooBroad || (used.length >= 2 && order[0].best.frac < 1);
+    // niveau de pertinence : strong (tous les mots, score proche du meilleur), medium, all
+    const lvl = flt.rel || "high";
+    let shownOrder = order;
+    if (lvl !== "all") {
+      const hi = P.rel_high_ratio || 0.6, md = P.rel_med_ratio || 0.35;
+      shownOrder = order.filter((g) => lvl === "high"
+        ? g.best.frac >= 1 && g.best.score >= hi * best
+        : g.best.frac >= 0.5 && g.best.score >= md * best);
+      if (!shownOrder.length) return { status: "filtered", terms: used, ignored: [], results: [], weak, margin: mg, hiddenCount: order.length };
+    }
     return {
-      status: "ok", terms: used, ignored: raw.filter((t) => this.stop.has(t)), results: order,
-      tooBroad, weak, margin: mg,
+      status: "ok", terms: used, ignored: raw.filter((t) => this.stop.has(t)), results: shownOrder,
+      tooBroad: tooBroad && shownOrder.length >= P.broad_videos, weak, margin: mg, hiddenCount: order.length - shownOrder.length,
     };
   }
 }

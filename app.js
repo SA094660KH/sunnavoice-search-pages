@@ -7,7 +7,7 @@ const seen = new Set();
 // ---- journal anonyme des recherches sans bon résultat : texte seul, aucun identifiant ; adresse vide = désactivé
 const LOG_URL = "https://script.google.com/macros/s/AKfycby4CFDq73f7EFTX8Td5xnzI9h-QwLMlA4kL41TQ0vwfplL8VAZe_19fwPu2rQZlWQaylg/exec";
 const logged = new Set();
-const flt = { channel: null, year: "" };
+const flt = { channel: null, year: "", rel: "high" };
 function logUncertain(q, reason) {
   if (!LOG_URL || !q || flt.channel != null || flt.year) return;
   const t = q.trim().replace(/\s+/g, " ").slice(0, 120);
@@ -70,6 +70,11 @@ function render() {
   box.innerHTML = "";
   if (r.status === "empty") { $("status").textContent = "Please type at least one Arabic word."; return; }
   if (r.status === "too_common") { $("status").textContent = "These words are too common to search on. Add more specific words."; return; }
+  if (r.status === "filtered") {
+    logUncertain(r.query, "weak");
+    $("status").textContent = "No video matches strongly (" + (r.hiddenCount || 0) + " weaker matches hidden). Choose \"All matches\" in the Relevance filter to see the closest ones.";
+    return;
+  }
   if (r.status === "none" || !r.results.length) {
     logUncertain(r.query, "none");
     $("status").textContent = "No matching passage found. Try different words.";
@@ -186,6 +191,7 @@ function buildFilters() {
   bar.appendChild(mk("Sheikh", [["", "All sheikhs"]].concat(eng.manifest.channels.map((c, i) => [String(i), c])),
     (v) => { flt.channel = v === "" ? null : Number(v); }));
   bar.appendChild(mk("Year", [["", "All years"]].concat(eng.years.map((y) => [y, y])), (v) => { flt.year = v; }));
+  bar.appendChild(mk("Relevance", [["high", "Strong matches"], ["medium", "Good matches"], ["all", "All matches"]], (v) => { flt.rel = v; }));
   st.parentNode.insertBefore(bar, st);
 }
 eng.load().then(buildFilters).catch(() => {});

@@ -5,11 +5,11 @@
  "parts": [
   {
    "dir": "base",
-   "passages": 171451,
+   "passages": 171179,
    "videos": 7153,
-   "avgdl": 143.35,
-   "level1_passages": 367,
-   "level1_videos": 49,
+   "avgdl": 143.54,
+   "level1_passages": 456,
+   "level1_videos": 57,
    "shardList": null
   }
  ],
@@ -48,7 +48,7 @@
   "Nabil Al-Sharif",
   "Tarik Lahham"
  ],
- "built": "2026-12-11 20:39 UTC",
+ "built": "2026-12-11 21:00 UTC",
  "params": {
   "k1": 1.2,
   "b": 0.75,
