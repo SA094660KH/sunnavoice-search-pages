@@ -7,8 +7,9 @@ const seen = new Set();
 // ---- journal anonyme des recherches sans bon résultat : texte seul, aucun identifiant ; adresse vide = désactivé
 const LOG_URL = "https://script.google.com/macros/s/AKfycby4CFDq73f7EFTX8Td5xnzI9h-QwLMlA4kL41TQ0vwfplL8VAZe_19fwPu2rQZlWQaylg/exec";
 const logged = new Set();
+const flt = { channel: null, year: "" };
 function logUncertain(q, reason) {
-  if (!LOG_URL || !q) return;
+  if (!LOG_URL || !q || flt.channel != null || flt.year) return;
   const t = q.trim().replace(/\s+/g, " ").slice(0, 120);
   if (t.length < 2 || !/[\u0600-\u06FF]/.test(t) || logged.has(t)) return;
   logged.add(t);
@@ -54,7 +55,7 @@ async function run(q, push = true) {
   $("results").innerHTML = "";
   let r;
   try {
-    r = await eng.search(q);
+    r = await eng.search(q, flt);
   } catch (e) {
     $("status").textContent = "The search index could not be loaded. Please try again in a moment.";
     console.error(e);
@@ -167,3 +168,24 @@ eng.load().then((m) => {
 }).catch(() => {});
 const q0 = new URLSearchParams(location.search).get("q");
 if (q0) { $("q").value = q0; run(q0, false); } else { $("q").focus(); }
+
+function buildFilters() {
+  const st = $("status");
+  if (!st || document.getElementById("filters")) return;
+  const bar = document.createElement("div");
+  bar.id = "filters";
+  bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:12px 0";
+  const mk = (label, opts, on) => {
+    const s = document.createElement("select");
+    s.setAttribute("aria-label", label);
+    s.style.cssText = "padding:6px 8px;border:1px solid #c9ced6;border-radius:6px;background:transparent;color:inherit;font:inherit";
+    opts.forEach(([v, x]) => { const o = document.createElement("option"); o.value = v; o.textContent = x; s.appendChild(o); });
+    s.onchange = () => { on(s.value); const q = $("q").value.trim(); if (q) run(q, true); };
+    return s;
+  };
+  bar.appendChild(mk("Sheikh", [["", "All sheikhs"]].concat(eng.manifest.channels.map((c, i) => [String(i), c])),
+    (v) => { flt.channel = v === "" ? null : Number(v); }));
+  bar.appendChild(mk("Year", [["", "All years"]].concat(eng.years.map((y) => [y, y])), (v) => { flt.year = v; }));
+  st.parentNode.insertBefore(bar, st);
+}
+eng.load().then(buildFilters).catch(() => {});

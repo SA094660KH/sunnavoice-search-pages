@@ -113,6 +113,7 @@ export class SearchEngine {
     let lo = Infinity, hi = -Infinity;
     for (const p of this.parts) for (const d of p.days) { if (d < lo) lo = d; if (d > hi) hi = d; }
     this.dayLo = lo; this.dayHi = hi;
+    this.years = [...new Set(this.parts.flatMap((p) => p.videos.map((v) => v[2].slice(0, 4))))].sort().reverse();
     this.N = this.parts.reduce((a, p) => a + p.N, 0);
     this.avgdl = this.parts.reduce((a, p) => a + p.meta.avgdl * p.N, 0) / this.N;
     // part des passages analysés par Gemini (0 à 1) : sert au message « index en cours d'amélioration »
@@ -134,7 +135,7 @@ export class SearchEngine {
     return this.cache.get(key);
   }
 
-  async search(query) {
+  async search(query, flt = {}) {
     await this.load();
     const P = this.params, S = this.manifest.shards;
     const wc = P.completeness_weight || 0;
@@ -167,6 +168,9 @@ export class SearchEngine {
         }
       });
       for (const pid of touched) {
+        const vd0 = part.videos[part.vid[pid]];
+        if (flt.channel != null && vd0[4] !== flt.channel) continue;
+        if (flt.year && vd0[2].slice(0, 4) !== flt.year) continue;
         const frac = hits[pid] / used.length;
         const rec = (part.days[part.vid[pid]] - this.dayLo) / Math.max(1, this.dayHi - this.dayLo);
         // complétude (niveau 1) : 2 = traite le sujet à fond, 1 = partiel, 0 = simple mention, 255 = non évaluée (neutre)
