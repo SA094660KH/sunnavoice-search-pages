@@ -1,22 +1,8 @@
-﻿import { SearchEngine } from "./engine.js";
+import { SearchEngine } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
 const eng = new SearchEngine("data/");
 const seen = new Set();
-
-// ---- journal anonyme des recherches sans bon résultat : texte seul, aucun identifiant ; adresse vide = désactivé
-const LOG_URL = "https://script.google.com/macros/s/AKfycby4CFDq73f7EFTX8Td5xnzI9h-QwLMlA4kL41TQ0vwfplL8VAZe_19fwPu2rQZlWQaylg/exec";
-const logged = new Set();
-function logUncertain(q, reason) {
-  if (!LOG_URL || !q) return;
-  const t = q.trim().replace(/\s+/g, " ").slice(0, 120);
-  if (t.length < 2 || !/[\u0600-\u06FF]/.test(t) || logged.has(t)) return;
-  logged.add(t);
-  try {
-    fetch(LOG_URL, { method: "POST", mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
-      headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ q: t, r: reason }) }).catch(() => {});
-  } catch (e) {}
-}
 let current = null, shown = 10;
 
 const fmt = (s) => {
@@ -60,7 +46,7 @@ async function run(q, push = true) {
     console.error(e);
     return;
   }
-  current = r; current.query = q; shown = eng.params.top_videos;
+  current = r; shown = eng.params.top_videos;
   render();
 }
 
@@ -70,7 +56,6 @@ function render() {
   if (r.status === "empty") { $("status").textContent = "Please type at least one Arabic word."; return; }
   if (r.status === "too_common") { $("status").textContent = "These words are too common to search on. Add more specific words."; return; }
   if (r.status === "none" || !r.results.length) {
-    logUncertain(r.query, "none");
     $("status").textContent = "No matching passage found. Try different words.";
     if (improving()) info(box, IMPROVING_NOTE);
     return;
@@ -78,10 +63,8 @@ function render() {
   const n = r.results.length;
   $("status").textContent = (n >= eng.params.max_videos ? n + "+" : n) + " video" + (n > 1 ? "s" : "") + " with a matching passage, best match first.";
   if (r.tooBroad) {
-    logUncertain(r.query, "broad");
     info(box, "Many videos match this search. Please make your question more specific by adding more words.");
   } else if (r.weak) {
-    logUncertain(r.query, "weak");
     info(box, "No passage contains all your words. These are the closest matches: check them before relying on them.");
   }
   r.results.slice(0, shown).forEach((g) => box.appendChild(card(g)));
