@@ -126,14 +126,13 @@ function card(g) {
 // ---- lecteur borné : le lecteur YouTube démarre et s'arrête aux bornes du passage
 let P = null;
 let curWin = null, nowAt = null;
+let curKind = "Passage";
 function showRange() {
   if (!curWin) return;
-  let s = "Window " + fmt(curWin[0]) + " to " + fmt(curWin[1]);
-  if (nowAt != null) {
-    s += " \u00b7 at " + fmt(Math.floor(nowAt));
-    if (nowAt < curWin[0] - 2 || nowAt > curWin[1] + 2) s += " (outside the passage)";
-  }
-  $("p-range").textContent = s;
+  const out = nowAt != null && (nowAt < curWin[0] - 2 || nowAt > curWin[1] + 2);
+  $("p-range").textContent = out
+    ? "At " + fmt(Math.floor(nowAt)) + " \u00b7 outside the " + (curKind === "Passage" ? "passage" : "range")
+    : curKind + " " + fmt(curWin[0]) + " \u2013 " + fmt(curWin[1]);
 }
 window.addEventListener("message", (ev) => {
   try {
@@ -147,12 +146,12 @@ window.addEventListener("message", (ev) => {
 $("p-frame").addEventListener("load", () => {
   try { $("p-frame").contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
 });
-function embed(start, end) {
+function embed(start, end, kind) {
   if (!(end > start)) end = start + 60;
   P.win = [start, end];
   $("p-frame").src = "https://www.youtube-nocookie.com/embed/" + P.g.id + "?start=" + start + "&end=" + end + "&hl=en&enablejsapi=1&origin=" + encodeURIComponent(location.origin) +
     "&autoplay=1&rel=0&playsinline=1&modestbranding=1";
-  curWin = [start, end]; nowAt = null; showRange();
+  curWin = [start, end]; curKind = kind || "Passage"; nowAt = null; showRange();
   $("p-yt").href = "https://www.youtube.com/watch?v=" + P.g.id + "&t=" + start + "s";
 }
 function openPlayer(g, pas) {
@@ -170,8 +169,8 @@ function closePlayer() {
   P = null;
 }
 const step = () => eng.params.step_sec;
-$("p-before").onclick = () => { if (P) embed(Math.max(0, P.win[0] - step()), P.win[0]); };
-$("p-after").onclick = () => { if (P) embed(P.win[1], P.win[1] + step()); };
+$("p-before").onclick = () => { if (P) embed(Math.max(0, P.win[0] - step()), P.win[0], "Earlier"); };
+$("p-after").onclick = () => { if (P) embed(P.win[1], P.win[1] + step(), "Later"); };
 $("p-reset").onclick = () => { if (P) embed(P.from, P.to); };
 $("p-close").onclick = closePlayer;
 $("player").addEventListener("click", (e) => { if (e.target.id === "player") closePlayer(); });
