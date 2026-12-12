@@ -126,13 +126,20 @@ function card(g) {
 // ---- lecteur borné : le lecteur YouTube démarre et s'arrête aux bornes du passage
 let P = null;
 let curWin = null, nowAt = null;
-let curKind = "Passage";
+let passWin = null;
+function fmtDist(s) { return s < 120 ? Math.round(s) + " s" : Math.round(s / 60) + " min"; }
 function showRange() {
-  if (!curWin) return;
-  const out = nowAt != null && (nowAt < curWin[0] - 2 || nowAt > curWin[1] + 2);
-  $("p-range").textContent = out
-    ? "At " + fmt(Math.floor(nowAt)) + " \u00b7 outside the " + (curKind === "Passage" ? "passage" : "range")
-    : curKind + " " + fmt(curWin[0]) + " \u2013 " + fmt(curWin[1]);
+  if (!passWin) return;
+  let h = "Passage " + fmt(passWin[0]) + " \u2013 " + fmt(passWin[1]);
+  if (nowAt != null && nowAt >= 1) {
+    const a = passWin[0], b = passWin[1];
+    let l;
+    if (nowAt < a - 2) l = fmtDist(a - nowAt) + " before the passage";
+    else if (nowAt > b + 2) l = fmtDist(nowAt - b) + " after the passage";
+    else l = "inside the passage";
+    h += "<br>At " + fmt(Math.floor(nowAt)) + " \u00b7 " + l;
+  }
+  $("p-range").innerHTML = h;
 }
 window.addEventListener("message", (ev) => {
   try {
@@ -151,7 +158,7 @@ function embed(start, end, kind) {
   P.win = [start, end];
   $("p-frame").src = "https://www.youtube-nocookie.com/embed/" + P.g.id + "?start=" + start + "&end=" + end + "&hl=en&enablejsapi=1&origin=" + encodeURIComponent(location.origin) +
     "&autoplay=1&rel=0&playsinline=1&modestbranding=1";
-  curWin = [start, end]; curKind = kind || "Passage"; nowAt = null; showRange();
+  if (!kind) passWin = [start, end]; nowAt = null; showRange();
   $("p-yt").href = "https://www.youtube.com/watch?v=" + P.g.id + "&t=" + start + "s";
 }
 function openPlayer(g, pas) {
