@@ -77,7 +77,7 @@ function decodePostings(shard, e) {
 }
 
 export class SearchEngine {
-  constructor(base = "data/", fetchFn = (u) => fetch(u)) {
+  constructor(base = "data/", fetchFn = (u, o) => fetch(u, o)) {
     this.base = base; this.fetch = fetchFn; this.cache = new Map(); this.ready = null;
   }
 
@@ -87,14 +87,16 @@ export class SearchEngine {
   }
 
   async _load() {
-    const m = this.manifest = await (await this.fetch(this.base + "manifest.json")).json();
+    const mt = await (await this.fetch(this.base + "manifest.json", { cache: "no-cache" })).text();
+    this.ver = fnv1a(mt).toString(36);
+    const m = this.manifest = JSON.parse(mt);
     this.params = m.params; this.stop = new Set(m.stop || []);
     this.parts = await Promise.all(m.parts.map(async (p) => {
       const [vj, pb, mb] = await Promise.all([
-        this.fetch(this.base + p.dir + "/videos.json").then((r) => r.json()),
-        this.fetch(this.base + p.dir + "/passages.bin").then((r) => r.arrayBuffer()),
+        this.fetch(this.base + p.dir + "/videos.json?v=" + this.ver).then((r) => r.json()),
+        this.fetch(this.base + p.dir + "/passages.bin?v=" + this.ver).then((r) => r.arrayBuffer()),
         // meta.bin (niveau puis complétude de chaque passage) : facultatif, absent des anciens index
-        Promise.resolve().then(() => this.fetch(this.base + p.dir + "/meta.bin"))
+        Promise.resolve().then(() => this.fetch(this.base + p.dir + "/meta.bin?v=" + this.ver))
           .then((r) => (r && r.ok ? r.arrayBuffer() : null)).catch(() => null),
       ]);
       const N = p.passages;
@@ -127,7 +129,7 @@ export class SearchEngine {
     const key = pi + ":" + s;
     if (!this.cache.has(key)) {
       this.cache.set(key, (async () => {
-        const r = await this.fetch(this.base + part.meta.dir + "/shards/" + String(s).padStart(4, "0") + ".bin");
+        const r = await this.fetch(this.base + part.meta.dir + "/shards/" + String(s).padStart(4, "0") + ".bin?v=" + this.ver);
         if (!r.ok) return null;
         return parseShard(await r.arrayBuffer());
       })());

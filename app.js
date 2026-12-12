@@ -126,6 +126,7 @@ function card(g) {
 // ---- lecteur borné : le lecteur YouTube démarre et s'arrête aux bornes du passage
 let P = null;
 function embed(start, end) {
+  if (!(end > start)) end = start + 60;
   P.win = [start, end];
   $("p-frame").src = "https://www.youtube-nocookie.com/embed/" + P.g.id + "?start=" + start + "&end=" + end +
     "&autoplay=1&rel=0&playsinline=1&modestbranding=1";
@@ -147,7 +148,7 @@ function closePlayer() {
   P = null;
 }
 const step = () => eng.params.step_sec;
-$("p-before").onclick = () => { if (P) embed(Math.max(0, P.win[0] - step()), P.to); };
+$("p-before").onclick = () => { if (P) embed(Math.max(0, P.win[0] - step()), P.win[0]); };
 $("p-after").onclick = () => { if (P) embed(P.win[1], P.win[1] + step()); };
 $("p-reset").onclick = () => { if (P) embed(P.from, P.to); };
 $("p-close").onclick = closePlayer;
